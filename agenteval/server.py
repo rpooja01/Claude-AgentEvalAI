@@ -53,6 +53,17 @@ class H(BaseHTTPRequestHandler):
         if not self._trusted():
             return self._json({"error": "forbidden: open the share link that includes ?token=..."}, 403)
         self.path = url.path
+        if self.path == "/api/sample":
+            sp = os.path.join(os.path.dirname(__file__), "..", "examples", "catalog.json")
+            if os.path.exists(sp):
+                with open(sp, "rb") as f:
+                    b = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+                return
         if self.path == "/api/agents":
             return self._json({"agents": [
                 {k: a.get(k) for k in ("id", "name", "domain", "description")} |

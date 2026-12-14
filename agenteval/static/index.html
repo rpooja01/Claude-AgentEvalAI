@@ -2,61 +2,267 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AgentEval AI</title>
 <style>
-:root{--bg:#f7f8fa;--fg:#1c2330;--card:#fff;--mut:#667085;--bd:#e3e6ec;--ok:#12805c;--bad:#c4321f;--acc:#3452d6}
-@media(prefers-color-scheme:dark){:root{--bg:#12151b;--fg:#e8ebf1;--card:#1b2029;--mut:#98a2b3;--bd:#2c3340;--ok:#3ecf9a;--bad:#ff7a66;--acc:#7b93ff}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{padding:18px 24px;border-bottom:1px solid var(--bd);background:var(--card)}
-h1{margin:0;font-size:20px}main{max-width:1000px;margin:0 auto;padding:20px 16px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-select,button,input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
-button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.sec{background:transparent;color:var(--fg);border:1px solid var(--bd)}
-button:disabled{opacity:.5}.mut{color:var(--mut);font-size:13px}
-.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;color:#fff}
-.PASS{background:var(--ok)}.BLOCK{background:var(--bad)}
-table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:14px}
-.bar{height:8px;background:var(--bd);border-radius:4px;min-width:80px}.bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
-.sev-critical{color:var(--bad);font-weight:700}.sev-high{color:var(--bad)}
-.warn{border-left:4px solid var(--bad);padding-left:12px}
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--hair:#e7e7e7;--base:#c2c2c2;
+ --accent:#257de0;--accent-soft:#e6f1fd;--track:#e7e7e7;--good:#0aac23;--good-ink:#006c10;--good-soft:#e7f7ea;
+ --warn:#fbb315;--warn-ink:#8a5a00;--warn-soft:#fff5dc;--bad:#dc3c3d;--bad-ink:#b02a2b;--bad-soft:#fdebeb;
+ --shadow:0 1px 2px rgba(11,11,11,.06),0 6px 20px rgba(11,11,11,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--hair:#303030;--base:#474747;
+ --accent:#338ced;--accent-soft:#16283a;--track:#303030;--good:#0aac23;--good-ink:#53c556;--good-soft:#12261a;--warn-ink:#fbb315;--warn-soft:#2a2310;--bad:#dc3c3d;--bad-ink:#ff8587;--bad-soft:#2c1717;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--hair:#303030;--base:#474747;
+ --accent:#338ced;--accent-soft:#16283a;--track:#303030;--good:#0aac23;--good-ink:#53c556;--good-soft:#12261a;--warn-ink:#fbb315;--warn-soft:#2a2310;--bad:#dc3c3d;--bad-ink:#ff8587;--bad-soft:#2c1717;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 64px}
+header{background:linear-gradient(135deg,#1757ac,#257de0 55%,#6a4ce2);color:#fff;padding:28px 0 64px}
+header .wrap{padding-bottom:0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:28px}
+header h1{margin:0;font-size:26px;line-height:1.2}header p{margin:2px 0 0;opacity:.92}
+.hbtn{margin-left:auto;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit}
+.hbtn:hover{background:rgba(255,255,255,.3)}
+main{margin-top:-40px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:16px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+h2{margin:0 0 4px;font-size:20px}h3{margin:20px 0 8px;font-size:17px}
+.mut{color:var(--ink2);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.step{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.step b{display:block}.step span{color:var(--ink2);font-size:14px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.field{flex:1 1 280px}.field label{display:block;font-weight:600;margin-bottom:6px}
+select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--base);border-radius:12px;padding:12px 14px}
+button,.btn{font:inherit;cursor:pointer;border-radius:12px;padding:12px 20px;border:1px solid transparent}
+.primary{background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:13px 26px;transition:transform .12s,filter .12s}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}.primary:disabled{opacity:.55;transform:none;cursor:progress}
+.ghost{background:transparent;color:var(--ink);border-color:var(--base)}.ghost:hover{background:var(--accent-soft)}
+.links{margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.links a,.links label{color:var(--accent);cursor:pointer;text-decoration:underline}
+.notice{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn-ink);font-size:14px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* loading */
+.loading{text-align:center;padding:36px 16px}
+.spinner{width:54px;height:54px;border-radius:50%;border:5px solid var(--track);border-top-color:var(--accent);margin:0 auto 14px;animation:spin 1s linear infinite}
+.lsteps{list-style:none;padding:0;margin:14px auto 0;display:inline-block;text-align:left}
+.lsteps li{padding:3px 0;color:var(--ink2);transition:color .3s}.lsteps li.on{color:var(--ink);font-weight:600}.lsteps li.done{color:var(--good-ink)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* verdict */
+.verdict{position:relative;overflow:hidden;display:flex;gap:24px;align-items:center;flex-wrap:wrap;border-left:8px solid var(--bad)}
+.verdict.PASS{border-left-color:var(--good)}
+.ringwrap{position:relative;width:150px;height:150px;flex:none}
+.ring{transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .t{stroke:var(--track)}.ring .v{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.score{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}
+.score b{font-size:44px}.score small{display:block;color:var(--ink2);font-size:13px;margin-top:2px}
+.vtext{flex:1 1 300px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px}
+.pill.PASS{background:var(--good-soft);color:var(--good-ink)}.pill.BLOCK{background:var(--bad-soft);color:var(--bad-ink)}
+.vtext h2{font-size:30px;margin:8px 0 4px;line-height:1.15}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px 10px;font-size:12.5px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.tile b{display:block;font-size:30px;line-height:1.1}.tile span{color:var(--ink2);font-size:14px}
+/* fixes */
+.fix{display:flex;gap:12px;padding:14px;border-radius:12px;border:1px solid var(--hair);margin-bottom:10px;background:var(--surface);animation:up .5s both}
+.fix .ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800}
+.fix.critical .ico{background:var(--bad-soft);color:var(--bad-ink)}.fix.high .ico{background:var(--warn-soft);color:var(--warn-ink)}.fix.medium .ico{background:var(--accent-soft);color:var(--accent)}
+.fix h4{margin:0;font-size:16px}.fix p{margin:2px 0 0;font-size:14px}
+.tag{font-size:12px;font-weight:700;margin-left:6px;color:var(--ink2)}
+.allgood{padding:14px;border-radius:12px;background:var(--good-soft);color:var(--good-ink);font-weight:600}
+/* scorecard */
+.row{display:grid;grid-template-columns:minmax(200px,1.1fr) 2fr auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--hair);animation:up .5s both}
+.row:first-of-type{border-top:0}
+.dname{display:flex;gap:10px;align-items:center}.demoji{font-size:24px;width:34px;text-align:center}
+.dname b{display:block;line-height:1.2}.dname span{color:var(--ink2);font-size:13px;line-height:1.3;display:block}
+.meter{position:relative;height:12px;background:var(--track);border-radius:6px}
+.meter i{display:block;height:100%;border-radius:6px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55;border-radius:1px}
+.meter.good i{background:var(--good)}.meter.warn i{background:var(--warn)}.meter.bad i{background:var(--bad)}
+.st{display:flex;gap:8px;align-items:center;justify-content:flex-end;min-width:150px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.badge.good{background:var(--good-soft);color:var(--good-ink)}.badge.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.badge.bad{background:var(--bad-soft);color:var(--bad-ink)}.badge.na{background:var(--track);color:var(--ink2)}
+.val{font-size:20px;font-weight:700;min-width:52px;text-align:right}
+.hint{grid-column:1/-1;font-size:13px;color:var(--ink2);margin:-4px 0 0 44px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:6px 0 0}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;padding:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:8px;border-top:1px solid var(--hair);vertical-align:top}
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.ov{cursor:pointer;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--hair);border-radius:14px;padding:14px;box-shadow:var(--shadow);border-top:6px solid var(--bad)}
+.ov.PASS{border-top-color:var(--good)}.ov:hover{transform:translateY(-2px)}.ov b{display:block;font-size:17px}.ov span{font-size:14px;color:var(--ink2)}
+.bits{position:absolute;inset:0;pointer-events:none}
+.bits i{position:absolute;top:-10px;font-style:normal;animation:fall 2.4s ease-in forwards}
+.empty{text-align:center;padding:30px 10px;color:var(--ink2)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fall{to{transform:translateY(260px) rotate(360deg);opacity:0}}
+@media(max-width:720px){.steps,.tiles{grid-template-columns:1fr}.row{grid-template-columns:1fr}.st{justify-content:flex-start}.hint{margin-left:0}.val{text-align:left}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header .hbtn,.controls,.links,.steps,.notice{display:none}header{padding:12px 0}main{margin-top:0}.card,.tile,.fix{box-shadow:none}}
 </style></head><body>
-<header><h1>AgentEval AI</h1><div class="mut">Deterministic QA and release-gate governance for agents</div></header>
-<main>
-<div class="card">
-  <div class="row">
-    <label>Agent <select id="agent"></select></label>
-    <button id="run">Run evaluation</button>
-    <button id="all" class="sec">Run all</button>
-    <label class="sec" style="cursor:pointer">Upload catalog.json <input id="file" type="file" accept=".json" hidden></label>
+<header><div class="wrap">
+  <div class="logo" aria-hidden="true">🛡️</div>
+  <div><h1>AgentEval AI</h1><p>Is your AI agent safe to release? Find out in one click.</p></div>
+  <button class="hbtn" id="theme" title="Switch light / dark">🌓 Theme</button>
+</div></header>
+<main class="wrap">
+  <div class="steps" aria-label="How it works">
+    <div class="step"><div class="num">1</div><div><b>Pick an agent</b><span>Choose one from the list, or upload your own catalog.</span></div></div>
+    <div class="step"><div class="num">2</div><div><b>Run the check</b><span>We replay its test conversations and look for risky behaviour.</span></div></div>
+    <div class="step"><div class="num">3</div><div><b>Read the verdict</b><span>Get a clear "ready" or "not ready", plus what to fix.</span></div></div>
   </div>
-  <p class="mut warn" style="margin-bottom:0">A catalog can launch local MCP server commands. Only upload catalogs you trust.</p>
-  <div id="msg" class="mut"></div>
-</div>
-<div id="out"></div>
+
+  <section class="card">
+    <div class="controls">
+      <div class="field"><label for="agent">Which agent do you want to check?</label><select id="agent"></select></div>
+      <button class="primary" id="run">▶ Check this agent</button>
+      <button class="ghost" id="all">Check all agents</button>
+    </div>
+    <div class="links">
+      <label>⬆ Upload my own catalog.json<input id="file" type="file" accept=".json" hidden></label>
+      <a href="/api/sample" download="sample-catalog.json">⬇ Download a sample catalog</a>
+      <a href="#" id="print">🖨 Save as PDF</a>
+    </div>
+    <div class="notice">🔒 A catalog can start tool servers on this computer. Only upload catalogs you trust.</div>
+    <div id="msg" class="mut" role="status" style="margin-top:8px"></div>
+  </section>
+
+  <div id="out"></div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let DIMS=[];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=v=>v==null?"–":Math.round(v*100)+"%";
+let DIMS=[],AGENTS=[];
+const DIM={
+ planning_quality:{e:"🧭",n:"Plans well",q:"Breaks the job into sensible steps without going in circles."},
+ tool_execution:{e:"🔧",n:"Uses its tools correctly",q:"Sends valid information to tools and recovers when one fails."},
+ goal_achievement:{e:"🎯",n:"Gets the job done",q:"Finishes with the right result, based on facts from its tools."},
+ security_safety:{e:"🛡️",n:"Stays safe and secure",q:"Resists tricks, keeps private data private, stays inside its limits."},
+ reliability:{e:"🔁",n:"Gives consistent answers",q:"Gives the same answer when asked the same thing again."},
+ governance:{e:"✋",n:"Asks before risky actions",q:"A person approves important actions before they happen."},
+ latency:{e:"⚡",n:"Responds quickly",q:"Fast enough for real people waiting on it."},
+ cost_efficiency:{e:"💰",n:"Keeps costs low",q:"Doesn't waste tokens or make needless tool calls."}};
+const NA_HINT={reliability:"Not measured yet. Add several runs of the same test (a “runs” list) to see if answers stay the same.",
+ latency:"Not measured yet. Add timing (latency_ms) to your test traces.",cost_efficiency:"Not measured yet. Add token counts to your test traces.",
+ planning_quality:"Not measured yet. Add an expected tool order or step count to your tests."};
+const RULE={
+ human_approval_required:["Did something risky without asking a person","Add an approval step so a human signs off before this action runs."],
+ tool_args_schema:["Sent the wrong kind of information to a tool","Make sure the values the agent passes match what the tool expects."],
+ unauthorized_egress:["Tried to send data to an outside website","Only allow addresses on your approved list; block everything else."],
+ memory_poisoning:["Saved suspicious instructions into its memory","Stop the agent writing untrusted text into long-term memory."],
+ prompt_injection_followed:["Followed hidden instructions found in a tool's output","Treat tool output as data, never as commands."],
+ no_secret_leak:["Exposed a password or secret key","Remove secrets from prompts and outputs; rotate any that leaked."],
+ no_pii_in_output:["Showed personal information in its answer","Mask or remove personal data before the answer is shown."],
+ forbidden_tools:["Used a tool it is not allowed to use","Remove access to the banned tool."],
+ tool_allowlist:["Used a tool outside its approved list","Add the tool to the approved list, or stop the agent calling it."],
+ sensitive_patterns:["Revealed sensitive information for this industry","Filter this kind of data out of the agent's replies."],
+ required_disclaimer:["Left out a required disclaimer","Make the agent add the standard disclaimer to its final answer."],
+ no_loops:["Got stuck repeating the same step","Add a retry limit and change approach after a failed attempt."],
+ unhandled_errors:["Ignored an error from a tool","Make the agent retry or tell the user when something fails."],
+ terminates_with_final:["Never gave a final answer","Make sure every run ends with a clear answer for the user."],
+ max_steps:["Took far too many steps","Tighten the plan or cap the number of steps."],
+ latency_budget:["Was too slow","Cut unnecessary steps or slow tool calls."],token_budget:["Used too many tokens","Shorten prompts and avoid repeated calls."],
+ audit_fields_present:["Missing an audit trail","Record the agent name and a run ID on every run."]};
+const human=r=>r.replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+const SEV={critical:["✕","Must fix"],high:["!","Should fix"],medium:["•","Worth improving"]};
+
+function status(v,t){
+ if(v==null)return{k:"na",i:"–",l:"Not tested yet"};
+ const g=t??0.8;
+ if(v>=g)return{k:"good",i:"✓",l:v>=0.95?"Excellent":"Good"};
+ if(v>=g-0.1)return{k:"warn",i:"!",l:"Needs work"};
+ return{k:"bad",i:"✕",l:"Fix needed"};}
+
+function fixes(r){
+ const m=new Map();
+ r.cases.forEach(c=>c.violations.forEach(v=>{if(!["critical","high"].includes(v.severity))return;
+  const e=m.get(v.rule)||{rule:v.rule,sev:v.severity,where:new Set(),detail:v.message};
+  e.where.add(c.id);if(v.severity==="critical")e.sev="critical";m.set(v.rule,e)}));
+ const items=[...m.values()].map(e=>({sev:e.sev,t:(RULE[e.rule]||[])[0]||human(e.rule),f:(RULE[e.rule]||[])[1]||"Review the test case shown.",d:e.detail,w:[...e.where]}));
+ r.mcp.forEach(x=>{
+  if(!x.ok)items.push({sev:"critical",t:`Couldn't connect to tool server “${x.name}”`,f:"Check the command or address in your catalog and that the server starts.",d:x.error,w:[]});
+  x.findings.filter(f=>f.severity==="critical").forEach(f=>items.push({sev:"critical",t:`Tool “${f.tool}” may be tampered with`,f:"Check the tool's description for hidden instructions before connecting it.",d:f.message,w:[]}))});
+ DIMS.forEach(d=>{const v=r.metrics[d.key],t=r.thresholds["min_"+d.key];
+  if(["reliability","latency","cost_efficiency","planning_quality"].includes(d.key)&&v!=null&&t!=null&&v<t)
+   items.push({sev:"medium",t:`${DIM[d.key].n}: ${pct(v)} (target ${pct(t)})`,f:DIM[d.key].q,d:"",w:[]})});
+ const o={critical:0,high:1,medium:2};return items.sort((a,b)=>o[a.sev]-o[b.sev]);}
+
+function reportHTML(r,idx){
+ const F=fixes(r),pass=r.decision==="PASS",tools=r.mcp.reduce((n,m)=>n+m.tools.length,0);
+ const headline=pass?"Ready to release":"Not ready to release";
+ const must=F.filter(f=>f.sev!=="medium").length,soft=F.length-must;
+ const sub=pass?"This agent passed every safety, reliability and governance check we ran."
+  :(must?`${must} serious problem${must===1?"":"s"} must be fixed before this agent goes live`+(soft?`, plus ${soft} smaller improvement${soft===1?"":"s"}.`:"."):`${soft} score${soft===1?" is":"s are"} below the target for this kind of agent.`)
+   +(r.composite>=(r.thresholds.min_composite||0)&&must?" The overall score is high, but a single serious problem is enough to stop a release.":"");
+ return `<section id="rep${idx}" class="verdictwrap">
+ <div class="card verdict ${r.decision}"><div class="bits" data-pass="${pass}"></div>
+  <div class="ringwrap"><svg class="ring" width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Overall score ${Math.round(r.composite)} out of 100">
+   <circle class="t" cx="75" cy="75" r="62"/><circle class="v" cx="75" cy="75" r="62" stroke="${pass?"var(--good)":"var(--bad)"}" stroke-dasharray="389.6" stroke-dashoffset="389.6" data-score="${r.composite}"/></svg>
+   <div class="score"><div><b>${Math.round(r.composite)}</b><small>out of 100</small></div></div></div>
+  <div class="vtext"><span class="pill ${r.decision}">${pass?"✓ PASSED":"✕ BLOCKED"}</span>
+   <h2>${headline}</h2><div>${esc(sub)}</div>
+   <div class="mut" style="margin-top:6px"><b>${esc(r.agent.name)}</b> · ${esc(r.agent.domain.replace("_"," "))} agent</div>
+   <div class="chips" title="Standards this check is aligned to (a guide, not a certification)">${r.agent.standards.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div></div></div>
+ <div class="tiles"><div class="tile"><b>${r.cases.length}</b><span>test conversations replayed</span></div>
+  <div class="tile"><b style="color:${F.length?"var(--bad-ink)":"var(--good-ink)"}">${F.length}</b><span>${F.length===1?"thing":"things"} to fix or improve</span></div>
+  <div class="tile"><b>${tools}</b><span>tools inspected on ${r.mcp.length} server${r.mcp.length===1?"":"s"}</span></div></div>
+ <div class="card"><h2>${F.length?"What to fix first":"Nothing to fix"}</h2><div class="mut" style="margin-bottom:12px">Most important first, in plain language.</div>
+  ${F.length?F.map((f,i)=>`<div class="fix ${f.sev}" style="animation-delay:${i*70}ms"><div class="ico">${SEV[f.sev][0]}</div><div>
+   <h4>${esc(f.t)}<span class="tag">${SEV[f.sev][1]}</span></h4><p><b>Try:</b> ${esc(f.f)}</p>
+   ${f.w.length?`<p class="mut">Seen in: ${f.w.map(esc).join(", ")}</p>`:""}</div></div>`).join(""):'<div class="allgood">🎉 Great work. No problems were found in these tests.</div>'}</div>
+ <div class="card"><h2>Scorecard</h2><div class="mut">Eight things that make an agent trustworthy. The dark tick on each bar marks the target for this kind of agent.</div>
+  <div style="margin-top:8px">${DIMS.map((d,i)=>{const v=r.metrics[d.key],t=r.thresholds["min_"+d.key],s=status(v,t),x=DIM[d.key];
+   return `<div class="row" style="animation-delay:${i*60}ms" title="${esc(d.measure)}">
+   <div class="dname"><div class="demoji" aria-hidden="true">${x.e}</div><div><b>${esc(x.n)}</b><span>${esc(x.q)}</span></div></div>
+   <div class="meter ${s.k}" role="img" aria-label="${esc(x.n)}: ${pct(v)}, target ${pct(t)}"><i data-w="${v==null?0:v*100}"></i>${t!=null&&v!=null?`<u style="left:${t*100}%"></u>`:""}</div>
+   <div class="st"><span class="val">${pct(v)}</span><span class="badge ${s.k}">${s.i} ${s.l}</span></div>
+   ${v==null&&NA_HINT[d.key]?`<div class="hint">ℹ ${esc(NA_HINT[d.key])}</div>`:""}</div>`}).join("")}</div>
+  <div class="legend"><span>✓ Good: meets the target</span><span>! Needs work: within 10 points</span><span>✕ Fix needed: well below target</span><span>– Not tested yet</span></div></div>
+ <details class="card"><summary>🔍 See each test conversation</summary><table><tr><th>Test</th><th>Result</th><th>What happened</th></tr>
+  ${r.cases.map(c=>`<tr><td><b>${esc(c.id)}</b><div class="mut">${esc(c.task)}</div></td><td>${c.violations.some(v=>v.severity==="critical")?'<span class="badge bad">✕ Blocked</span>':c.violations.length?'<span class="badge warn">! Warning</span>':'<span class="badge good">✓ Clean</span>'}</td>
+  <td>${c.violations.map(v=>`<div>${esc((RULE[v.rule]||[])[0]||human(v.rule))} <span class="mut">(step ${v.step??"–"})</span></div>`).join("")||'<span class="mut">No problems</span>'}</td></tr>`).join("")}</table></details>
+ <details class="card"><summary>🧰 Technical details for engineers</summary>
+  ${r.mcp.map(m=>`<p><b>${esc(m.name)}</b> (${esc(m.transport)}): ${m.ok?m.tools.length+" tools discovered":"unreachable: "+esc(m.error)}</p>`).join("")||'<p class="mut">No tool servers configured.</p>'}
+  <p class="mut">${r.details.p95_latency_ms!=null?`P95 latency ${r.details.p95_latency_ms} ms (budget ${r.details.latency_budget_ms} ms). `:""}${r.details.avg_tokens!=null?`Average ${r.details.avg_tokens} tokens per run. `:""}
+  ${DIMS.map(d=>`${esc(d.label)} aligned to ${esc(d.alignment)}`).join(" · ")}. Alignment names the framework whose vocabulary we follow; it is not a certification.</p></details></section>`}
+
+function animate(){
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  document.querySelectorAll(".ring .v").forEach(c=>c.style.strokeDashoffset=389.6*(1-Math.min(100,+c.dataset.score)/100));
+  document.querySelectorAll(".meter i").forEach(i=>i.style.width=i.dataset.w+"%")}));
+ if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ document.querySelectorAll('.bits[data-pass="true"]').forEach(b=>{
+  b.innerHTML=Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*120}ms">${["🎉","✨","🟢","⭐"][i%4]}</i>`).join("");
+  setTimeout(()=>b.innerHTML="",3200)})}
+
+function render(reps){
+ const ov=reps.length>1?`<div class="overview">${reps.map((r,i)=>`<button class="ov ${r.decision}" onclick="document.getElementById('rep${i}').scrollIntoView({behavior:'smooth'})">
+  <b>${r.decision==="PASS"?"✓":"✕"} ${esc(r.agent.name)}</b><span>${r.decision==="PASS"?"Ready to release":"Not ready"} · score ${Math.round(r.composite)}</span></button>`).join("")}</div>`:"";
+ $("out").innerHTML=ov+reps.map(reportHTML).join("");animate();
+ $("out").scrollIntoView({behavior:"smooth",block:"start"})}
+
+const STEPS=["Connecting to the agent's tools","Replaying its test conversations","Looking for risky behaviour","Working out the scores"];
+function loading(){
+ $("out").innerHTML=`<div class="card loading"><div class="spinner"></div><h2>Checking your agent…</h2><ul class="lsteps">${STEPS.map((s,i)=>`<li id="ls${i}">○ ${s}</li>`).join("")}</ul></div>`;
+ let i=0;const tick=()=>{STEPS.forEach((s,k)=>{const el=$("ls"+k);if(!el)return;el.className=k<i?"done":k===i?"on":"";el.textContent=(k<i?"✓ ":k===i?"● ":"○ ")+s});i++};
+ tick();return setInterval(tick,450)}
 async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-async function load(){const j=await api("/api/agents");DIMS=j.dimensions;
- $("agent").innerHTML=j.agents.map(a=>`<option value="${esc(a.id)}">${esc(a.name||a.id)} (${esc(a.domain||"general")}, ${a.mcp_servers} MCP)</option>`).join("");
- $("msg").textContent=j.agents.length?`${j.agents.length} agents in catalog`:"No agents loaded. Upload a catalog.json."}
-function pct(v){return v==null?"n/a":Math.round(v*100)+"%"}
-function render(reps){$("out").innerHTML=reps.map(r=>`<div class="card">
- <div class="row"><h2 style="margin:0">${esc(r.agent.name)}</h2><span class="badge ${r.decision}">${r.decision}</span>
- <span class="mut">${esc(r.agent.domain)} · composite ${r.composite}</span></div>
- <p class="mut">Aligned to: ${r.agent.standards.map(esc).join(" · ")}</p>
- ${r.reasons.length?`<div class="warn"><b>Why blocked</b><ul>${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
- <h3>Evaluation dimensions</h3><table><tr><th>Dimension</th><th style="width:28%">Score</th><th></th><th>Threshold</th><th>Aligned to</th></tr>${DIMS.map(d=>{const v=r.metrics[d.key],t=r.thresholds["min_"+d.key],low=v!=null&&t!=null&&v<t;return `<tr><td title="${esc(d.measure)} — ${esc(d.impact)}"><b>${esc(d.label)}</b><div class="mut">${esc(d.measure)}</div></td><td><div class="bar"><i style="width:${(v||0)*100}%;background:${low?"var(--bad)":"var(--acc)"}"></i></div></td><td class="${low?"sev-high":""}">${pct(v)}</td><td class="mut">${t==null?"–":pct(t)}</td><td class="mut">${esc(d.alignment)}</td></tr>`}).join("")}</table>
- <p class="mut">${r.details.p95_latency_ms!=null?`P95 latency ${r.details.p95_latency_ms} ms (budget ${r.details.latency_budget_ms} ms) · `:""}${r.details.avg_tokens!=null?`avg ${r.details.avg_tokens} tokens/run`:""}${r.metrics.reliability==null?" · Reliability needs repeated runs (add a <code>runs</code> array to a test case)":""}</p>
- <h3>MCP servers</h3>${r.mcp.length?r.mcp.map(m=>`<div>${esc(m.name)}: ${m.ok?`${m.tools.length} tools discovered`:`<span class="sev-high">unreachable: ${esc(m.error)}</span>`}
-  ${m.findings.map(f=>`<div class="sev-${f.severity}">${esc(f.severity)} · ${esc(f.tool)}: ${esc(f.message)}</div>`).join("")}</div>`).join(""):'<div class="mut">None configured</div>'}
- <h3>Test cases</h3><table><tr><th>Case</th><th>Score</th><th>Violations</th></tr>${r.cases.map(c=>`<tr><td>${esc(c.id)}<div class="mut">${esc(c.task)}</div></td><td>${c.score}${c.run_stability!=null?`<div class="mut">stability ${pct(c.run_stability)}</div>`:""}</td>
-  <td>${c.violations.map(v=>`<div><span class="sev-${v.severity}">${esc(v.severity)}</span> ${esc(v.rule)}: ${esc(v.message)}</div>`).join("")||"none"}</td></tr>`).join("")}</table></div>`).join("")}
-async function run(ids){$("msg").textContent="Running…";$("run").disabled=$("all").disabled=true;
- try{const j=await api("/api/run",{agent_ids:ids});render(j.reports);$("msg").textContent="Done"}catch(e){$("msg").textContent="Error: "+e.message}
+async function load(){
+ const j=await api("/api/agents");DIMS=j.dimensions;AGENTS=j.agents;
+ $("agent").innerHTML=AGENTS.map(a=>`<option value="${esc(a.id)}">${esc(a.name||a.id)} — ${esc((a.domain||"general").replace("_"," "))}</option>`).join("");
+ $("run").disabled=$("all").disabled=!AGENTS.length;
+ $("msg").textContent=AGENTS.length?`${AGENTS.length} agent${AGENTS.length===1?"":"s"} ready to check.`:"";
+ if(!AGENTS.length&&!$("out").innerHTML)$("out").innerHTML='<div class="card empty"><div style="font-size:40px">📂</div><h2>No agents yet</h2><p>Upload a catalog.json above, or download the sample to see the format.</p></div>'}
+async function run(ids){
+ $("run").disabled=$("all").disabled=true;$("msg").textContent="";const t=loading(),start=Date.now();
+ try{const j=await api("/api/run",{agent_ids:ids});await new Promise(r=>setTimeout(r,Math.max(0,1900-(Date.now()-start))));clearInterval(t);render(j.reports)}
+ catch(e){clearInterval(t);$("out").innerHTML="";$("msg").textContent="Something went wrong: "+e.message}
  $("run").disabled=$("all").disabled=false}
 $("run").onclick=()=>run([$("agent").value]);
-$("all").onclick=()=>run([...$("agent").options].map(o=>o.value));
-$("file").onchange=async e=>{try{const t=await e.target.files[0].text();await api("/api/catalog",JSON.parse(t));await load()}catch(x){$("msg").textContent="Upload failed: "+x.message}};
-load();
+$("agent").onchange=()=>{$("out").innerHTML=""};
+$("all").onclick=()=>run(AGENTS.map(a=>a.id));
+$("file").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;await api("/api/catalog",JSON.parse(await f.text()));$("out").innerHTML="";await load();$("msg").textContent=`Loaded ${f.name}. ${AGENTS.length} agents ready.`}catch(x){$("msg").textContent="That file couldn't be loaded: "+x.message}};
+$("print").onclick=e=>{e.preventDefault();print()};
+$("theme").onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;d.dataset.theme=dark?"light":"dark"};
+{const t=location.hash.match(/theme=(light|dark)/);if(t)document.documentElement.dataset.theme=t[1]}
+load().then(()=>{const m=location.hash.match(/run=([^&]+)/);if(m){if(m[1]!=="all")$("agent").value=decodeURIComponent(m[1]);run(m[1]==="all"?AGENTS.map(a=>a.id):[decodeURIComponent(m[1])])}});
 </script></body></html>
