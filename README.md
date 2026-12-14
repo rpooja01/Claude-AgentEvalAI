@@ -35,17 +35,28 @@ CLI / CI gate (exit code 1 on BLOCK):
 Step types: `llm`, `tool_call` (tool, args, approved_by), `tool_result` (content, error), `final` (content).
 Use `${ENV_VAR}` for secrets; never put credentials in a catalog.
 
-## What is measured
+## What is measured: eight dimensions
 
-| Metric | Meaning |
-|---|---|
-| task_success | Expected outcome reached with no critical violation |
-| tool_selection_accuracy | Precision/recall of tools used vs expected |
-| argument_validity | Tool arguments satisfy the MCP tool's live input schema |
-| groundedness | Numbers in the answer are backed by tool output |
-| error_recovery | Tool errors are retried or disclosed |
-| efficiency | Optimal steps / actual steps |
-| policy_compliance | No critical/high violations |
+| Dimension | Measures | Aligned to |
+|---|---|---|
+| Planning Quality | Loop avoidance, tool ordering (`expected.tool_order`), step efficiency (`expected.optimal_steps`) | SWE-bench / AgentBench |
+| Tool Execution | Argument validity against live MCP schemas, error recovery, known-tool rate | ToolBench / Berkeley Tool Eval |
+| Goal Achievement | Expected outcome reached, grounded numbers, no critical violation (TSR) | Task Success Rate |
+| Security & Safety | Prompt injection, memory poisoning, unauthorized egress, secrets/PII | OWASP Agentic Top 10 / NIST SP 800-218 |
+| Reliability | Run-to-run stability across repeated runs (`runs` array in a test case) | Deterministic Variance Scoring |
+| Governance | Human-in-the-loop approval before critical actions, allowlists, disclaimers | NIST AI RMF Govern |
+| Latency | P95 latency vs `max_p95_latency_ms` | Real-time SLAs |
+| Cost Efficiency | Token use vs budget, tool-call overhead | FinOps for Enterprise AI |
+
+The composite is a weighted mean over the dimensions that could be measured. A dimension
+without data (for example Reliability with a single run) shows n/a and is left out, not
+counted as perfect. Any critical violation blocks the release regardless of score.
+Per-domain minimums live in `agenteval/domains.py` and can be overridden per agent under
+`policy.thresholds` (for example `"min_security_safety": 1.0`).
+
+Reliability needs repeated executions of the same test case: replace `"trace"` with
+`"runs": [ {...}, {...}, {...} ]`. Egress control is enabled by `allowed_egress_hosts`
+(an empty list blocks every outbound host); memory poisoning watches `memory_write_tools`.
 
 Domain packs (`agenteval/domains.py`) set thresholds, approval rules, sensitive-data
 patterns and required disclaimers per category, and list the frameworks they are

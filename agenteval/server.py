@@ -4,7 +4,7 @@ import argparse, hmac, json, os, secrets, webbrowser
 from http.cookies import SimpleCookie
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from .metrics import METRIC_INFO
+from .metrics import DIMENSIONS
 from .runner import run_agent
 from .domains import PACKS
 
@@ -59,7 +59,7 @@ class H(BaseHTTPRequestHandler):
                 {"mcp_servers": len(a.get("mcp_servers", []))}
                 for a in STATE["catalog"]["agents"]],
                 "domains": {k: v["label"] for k, v in PACKS.items()},
-                "metric_info": METRIC_INFO})
+                "dimensions": DIMENSIONS})
         if self.path in ("/", "/index.html"):
             with open(os.path.join(STATIC, "index.html"), "rb") as f:
                 b = f.read()

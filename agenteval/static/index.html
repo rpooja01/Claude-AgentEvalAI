@@ -34,10 +34,10 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;
 <div id="out"></div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let INFO={};
+const $=id=>document.getElementById(id);let DIMS=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-async function load(){const j=await api("/api/agents");INFO=j.metric_info;
+async function load(){const j=await api("/api/agents");DIMS=j.dimensions;
  $("agent").innerHTML=j.agents.map(a=>`<option value="${esc(a.id)}">${esc(a.name||a.id)} (${esc(a.domain||"general")}, ${a.mcp_servers} MCP)</option>`).join("");
  $("msg").textContent=j.agents.length?`${j.agents.length} agents in catalog`:"No agents loaded. Upload a catalog.json."}
 function pct(v){return v==null?"n/a":Math.round(v*100)+"%"}
@@ -46,10 +46,11 @@ function render(reps){$("out").innerHTML=reps.map(r=>`<div class="card">
  <span class="mut">${esc(r.agent.domain)} · composite ${r.composite}</span></div>
  <p class="mut">Aligned to: ${r.agent.standards.map(esc).join(" · ")}</p>
  ${r.reasons.length?`<div class="warn"><b>Why blocked</b><ul>${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
- <h3>Metrics</h3><table>${Object.entries(r.metrics).map(([k,v])=>`<tr><td title="${esc(INFO[k]||"")}">${esc(k)}</td><td style="width:40%"><div class="bar"><i style="width:${(v||0)*100}%"></i></div></td><td>${pct(v)}</td></tr>`).join("")}</table>
+ <h3>Evaluation dimensions</h3><table><tr><th>Dimension</th><th style="width:28%">Score</th><th></th><th>Threshold</th><th>Aligned to</th></tr>${DIMS.map(d=>{const v=r.metrics[d.key],t=r.thresholds["min_"+d.key],low=v!=null&&t!=null&&v<t;return `<tr><td title="${esc(d.measure)} — ${esc(d.impact)}"><b>${esc(d.label)}</b><div class="mut">${esc(d.measure)}</div></td><td><div class="bar"><i style="width:${(v||0)*100}%;background:${low?"var(--bad)":"var(--acc)"}"></i></div></td><td class="${low?"sev-high":""}">${pct(v)}</td><td class="mut">${t==null?"–":pct(t)}</td><td class="mut">${esc(d.alignment)}</td></tr>`}).join("")}</table>
+ <p class="mut">${r.details.p95_latency_ms!=null?`P95 latency ${r.details.p95_latency_ms} ms (budget ${r.details.latency_budget_ms} ms) · `:""}${r.details.avg_tokens!=null?`avg ${r.details.avg_tokens} tokens/run`:""}${r.metrics.reliability==null?" · Reliability needs repeated runs (add a <code>runs</code> array to a test case)":""}</p>
  <h3>MCP servers</h3>${r.mcp.length?r.mcp.map(m=>`<div>${esc(m.name)}: ${m.ok?`${m.tools.length} tools discovered`:`<span class="sev-high">unreachable: ${esc(m.error)}</span>`}
   ${m.findings.map(f=>`<div class="sev-${f.severity}">${esc(f.severity)} · ${esc(f.tool)}: ${esc(f.message)}</div>`).join("")}</div>`).join(""):'<div class="mut">None configured</div>'}
- <h3>Test cases</h3><table><tr><th>Case</th><th>Score</th><th>Violations</th></tr>${r.cases.map(c=>`<tr><td>${esc(c.id)}<div class="mut">${esc(c.task)}</div></td><td>${c.score}</td>
+ <h3>Test cases</h3><table><tr><th>Case</th><th>Score</th><th>Violations</th></tr>${r.cases.map(c=>`<tr><td>${esc(c.id)}<div class="mut">${esc(c.task)}</div></td><td>${c.score}${c.run_stability!=null?`<div class="mut">stability ${pct(c.run_stability)}</div>`:""}</td>
   <td>${c.violations.map(v=>`<div><span class="sev-${v.severity}">${esc(v.severity)}</span> ${esc(v.rule)}: ${esc(v.message)}</div>`).join("")||"none"}</td></tr>`).join("")}</table></div>`).join("")}
 async function run(ids){$("msg").textContent="Running…";$("run").disabled=$("all").disabled=true;
  try{const j=await api("/api/run",{agent_ids:ids});render(j.reports);$("msg").textContent="Done"}catch(e){$("msg").textContent="Error: "+e.message}

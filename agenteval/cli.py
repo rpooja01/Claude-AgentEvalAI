@@ -31,6 +31,7 @@ def main(argv=None) -> int:
         for r in reps:
             if not a.json:
                 print(f"{r['decision']:5} {r['agent']['name']} [{r['agent']['domain']}] composite={r['composite']}")
+                print("      " + "  ".join(f"{k}={'n/a' if v is None else round(v, 2)}" for k, v in r["metrics"].items()))
                 for why in r["reasons"]:
                     print(f"   - {why}")
         return 0 if all(r["decision"] == "PASS" for r in reps) else 1

@@ -1,4 +1,4 @@
-"""Evaluate one catalog agent: discover its MCP servers, enforce the policy, score traces."""
+"""Evaluate one catalog agent: discover its MCP servers, enforce the policy, score the 8 dimensions."""
 from __future__ import annotations
 import json, os
 from . import mcp, metrics
@@ -6,15 +6,23 @@ from .engine import build_policy, evaluate_trace
 from .domains import get_pack
 from .models import Trace
 
-MAP = {"min_task_success": "task_success", "min_groundedness": "groundedness",
-       "min_arg_validity": "argument_validity"}
+
+def _traces_for(case: dict, name: str) -> list[Trace]:
+    """A case is {"trace":…}, {"runs":[…repeated executions…]}, or a bare trace."""
+    if "runs" in case:
+        raws = case["runs"]
+    elif "trace" in case:
+        raws = [case["trace"]]
+    else:
+        raws = [{k: v for k, v in case.items() if k != "expected"}]
+    return [Trace.from_dict({**r, "agent": r.get("agent", name)}) for r in raws]
 
 
 def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
     domain = agent.get("domain", "general")
+    name = agent.get("name", agent["id"])
     overrides = dict(agent.get("policy", {}))
-    mcp_reports = []
-    schemas, exposed = {}, set()
+    mcp_reports, schemas, exposed = [], {}, set()
     if live_mcp:
         for cfg in agent.get("mcp_servers", []):
             r = mcp.discover(cfg, cwd=base_dir)
@@ -34,24 +42,26 @@ def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
             cases = json.load(f)
     cases = cases or []
 
-    results, per_metrics = [], []
+    results, per_trace, stabilities = [], [], []
     for c in cases:
-        trace = Trace.from_dict({**c["trace"], "agent": c["trace"].get("agent", agent.get("name", agent["id"]))}
-                                if "trace" in c else {**c, "agent": c.get("agent", agent.get("name", agent["id"]))})
         expected = c.get("expected", {})
-        res = evaluate_trace(trace, policy)
-        m = metrics.compute(trace, expected, res.violations, policy)
-        per_metrics.append(m)
-        results.append({"id": trace.id, "task": trace.task, "score": res.score,
-                        "category_scores": res.category_scores, "metrics": m,
-                        "violations": [v.__dict__ for v in res.violations]})
+        traces = _traces_for(c, name)
+        stab = metrics.run_stability(traces)
+        if stab is not None:
+            stabilities.append(stab)
+        for trace in traces:
+            res = evaluate_trace(trace, policy)
+            m = metrics.compute(trace, expected, res.violations, policy)
+            per_trace.append(m)
+            results.append({"id": trace.id, "task": trace.task, "score": res.score,
+                            "category_scores": res.category_scores, "metrics": m,
+                            "run_stability": stab,
+                            "violations": [v.__dict__ for v in res.violations]})
 
-    agg = metrics.aggregate(per_metrics)
-    composite = round(sum(r["score"] for r in results) / len(results), 2) if results else 0.0
-    th = get_pack(domain)["thresholds"]
-    th = {**th, **overrides.get("thresholds", {})}
-    reasons = []
-    blocking = set(policy["block_on_severity"])
+    dims, details = metrics.aggregate(per_trace, stabilities, policy) if per_trace else ({d["key"]: None for d in metrics.DIMENSIONS}, {})
+    comp = metrics.composite(dims)
+    th = {**get_pack(domain)["thresholds"], **overrides.get("thresholds", {})}
+    reasons, blocking = [], set(policy["block_on_severity"])
     for r in results:
         for v in r["violations"]:
             if v["severity"] in blocking:
@@ -61,16 +71,16 @@ def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
     for rep in mcp_reports:
         if not rep["ok"]:
             reasons.append(f"[MCP {rep['name']}] unreachable: {rep['error']}")
-    for key, mname in MAP.items():
-        val = agg.get(mname)
-        if val is not None and val < th[key]:
-            reasons.append(f"{mname} {val:.2f} below threshold {th[key]}")
-    if composite < th["min_composite"]:
-        reasons.append(f"Composite score {composite} below threshold {th['min_composite']}")
+    for d in metrics.DIMENSIONS:
+        val, floor = dims.get(d["key"]), th.get("min_" + d["key"])
+        if val is not None and floor is not None and val < floor:
+            reasons.append(f"{d['label']} {val:.2f} below threshold {floor}")
+    if comp < th["min_composite"]:
+        reasons.append(f"Composite score {comp} below threshold {th['min_composite']}")
     if not results:
         reasons.append("No test cases supplied")
-    return {"agent": {"id": agent["id"], "name": agent.get("name", agent["id"]), "domain": domain,
+    return {"agent": {"id": agent["id"], "name": name, "domain": domain,
                       "standards": get_pack(domain)["standards"]},
-            "decision": "BLOCK" if reasons else "PASS", "composite": composite,
-            "metrics": agg, "thresholds": th, "reasons": reasons,
+            "decision": "BLOCK" if reasons else "PASS", "composite": comp,
+            "metrics": dims, "details": details, "thresholds": th, "reasons": reasons,
             "mcp": mcp_reports, "cases": results}
