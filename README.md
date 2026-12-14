@@ -59,6 +59,19 @@ MCP servers are also checked for tool-poisoning text and missing schemas.
 - The UI binds to 127.0.0.1 and rejects foreign Host/Origin headers.
 - Test traces may contain sensitive data; keep real PHI/PII out of the repo.
 
-## Share with colleagues
+## Share a live link (VS Code Ports)
+
+    python -m agenteval.server --share
+
+It prints an access token. In VS Code open the **Ports** panel, forward port 8765,
+set Visibility to Public (or Private to Org), and send colleagues the forwarded URL
+with `?token=<token>` appended. They open it in a browser; no install needed.
+The link works only while your machine is running the app.
+
+Anyone with the token has FULL access, including running the stdio MCP commands from
+an uploaded catalog on your machine. Share it only with people you trust, and stop
+the server when finished. Without `--share`, the server accepts localhost only.
+
+## Share the code
 
 Push to GHE (below); colleagues clone and run the quick start locally.
