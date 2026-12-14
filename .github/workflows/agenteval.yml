@@ -1,0 +1,17 @@
+name: AgentEval release gate
+on: [push, pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest   # change to your GHE runner label if needed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t .
+      # travel-concierge in the example catalog is intentionally failing (demo of BLOCK),
+      # so CI gates the passing examples. Point this at your own catalog and use --all.
+      - name: Release gate (fails the build on BLOCK)
+        run: |
+          python -m agenteval.cli --catalog examples/catalog.json --agent hospital-triage
+          python -m agenteval.cli --catalog examples/catalog.json --agent fintech-advisor

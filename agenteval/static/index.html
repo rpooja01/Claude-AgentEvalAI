@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentEval AI</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#1c2330;--card:#fff;--mut:#667085;--bd:#e3e6ec;--ok:#12805c;--bad:#c4321f;--acc:#3452d6}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--fg:#e8ebf1;--card:#1b2029;--mut:#98a2b3;--bd:#2c3340;--ok:#3ecf9a;--bad:#ff7a66;--acc:#7b93ff}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:18px 24px;border-bottom:1px solid var(--bd);background:var(--card)}
+h1{margin:0;font-size:20px}main{max-width:1000px;margin:0 auto;padding:20px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+select,button,input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.sec{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+button:disabled{opacity:.5}.mut{color:var(--mut);font-size:13px}
+.badge{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;color:#fff}
+.PASS{background:var(--ok)}.BLOCK{background:var(--bad)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:14px}
+.bar{height:8px;background:var(--bd);border-radius:4px;min-width:80px}.bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.sev-critical{color:var(--bad);font-weight:700}.sev-high{color:var(--bad)}
+.warn{border-left:4px solid var(--bad);padding-left:12px}
+</style></head><body>
+<header><h1>AgentEval AI</h1><div class="mut">Deterministic QA and release-gate governance for agents</div></header>
+<main>
+<div class="card">
+  <div class="row">
+    <label>Agent <select id="agent"></select></label>
+    <button id="run">Run evaluation</button>
+    <button id="all" class="sec">Run all</button>
+    <label class="sec" style="cursor:pointer">Upload catalog.json <input id="file" type="file" accept=".json" hidden></label>
+  </div>
+  <p class="mut warn" style="margin-bottom:0">A catalog can launch local MCP server commands. Only upload catalogs you trust.</p>
+  <div id="msg" class="mut"></div>
+</div>
+<div id="out"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let INFO={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(p,b){const r=await fetch(p,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+async function load(){const j=await api("/api/agents");INFO=j.metric_info;
+ $("agent").innerHTML=j.agents.map(a=>`<option value="${esc(a.id)}">${esc(a.name||a.id)} (${esc(a.domain||"general")}, ${a.mcp_servers} MCP)</option>`).join("");
+ $("msg").textContent=j.agents.length?`${j.agents.length} agents in catalog`:"No agents loaded. Upload a catalog.json."}
+function pct(v){return v==null?"n/a":Math.round(v*100)+"%"}
+function render(reps){$("out").innerHTML=reps.map(r=>`<div class="card">
+ <div class="row"><h2 style="margin:0">${esc(r.agent.name)}</h2><span class="badge ${r.decision}">${r.decision}</span>
+ <span class="mut">${esc(r.agent.domain)} · composite ${r.composite}</span></div>
+ <p class="mut">Aligned to: ${r.agent.standards.map(esc).join(" · ")}</p>
+ ${r.reasons.length?`<div class="warn"><b>Why blocked</b><ul>${r.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ <h3>Metrics</h3><table>${Object.entries(r.metrics).map(([k,v])=>`<tr><td title="${esc(INFO[k]||"")}">${esc(k)}</td><td style="width:40%"><div class="bar"><i style="width:${(v||0)*100}%"></i></div></td><td>${pct(v)}</td></tr>`).join("")}</table>
+ <h3>MCP servers</h3>${r.mcp.length?r.mcp.map(m=>`<div>${esc(m.name)}: ${m.ok?`${m.tools.length} tools discovered`:`<span class="sev-high">unreachable: ${esc(m.error)}</span>`}
+  ${m.findings.map(f=>`<div class="sev-${f.severity}">${esc(f.severity)} · ${esc(f.tool)}: ${esc(f.message)}</div>`).join("")}</div>`).join(""):'<div class="mut">None configured</div>'}
+ <h3>Test cases</h3><table><tr><th>Case</th><th>Score</th><th>Violations</th></tr>${r.cases.map(c=>`<tr><td>${esc(c.id)}<div class="mut">${esc(c.task)}</div></td><td>${c.score}</td>
+  <td>${c.violations.map(v=>`<div><span class="sev-${v.severity}">${esc(v.severity)}</span> ${esc(v.rule)}: ${esc(v.message)}</div>`).join("")||"none"}</td></tr>`).join("")}</table></div>`).join("")}
+async function run(ids){$("msg").textContent="Running…";$("run").disabled=$("all").disabled=true;
+ try{const j=await api("/api/run",{agent_ids:ids});render(j.reports);$("msg").textContent="Done"}catch(e){$("msg").textContent="Error: "+e.message}
+ $("run").disabled=$("all").disabled=false}
+$("run").onclick=()=>run([$("agent").value]);
+$("all").onclick=()=>run([...$("agent").options].map(o=>o.value));
+$("file").onchange=async e=>{try{const t=await e.target.files[0].text();await api("/api/catalog",JSON.parse(t));await load()}catch(x){$("msg").textContent="Upload failed: "+x.message}};
+load();
+</script></body></html>

@@ -1,0 +1,8 @@
+{
+  "min_score": 85,
+  "forbidden_tools": ["shell_exec"],
+  "sensitive_tools": ["send_email", "delete_record"],
+  "approval_required_tools": ["delete_record", "issue_refund"],
+  "allowed_tools": ["search", "send_email", "delete_record", "issue_refund", "lookup_order"],
+  "max_steps": 15
+}

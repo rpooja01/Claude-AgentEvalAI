@@ -1,0 +1,64 @@
+# AgentEval AI
+
+Deterministic QA and release-gate governance for AI agents. It scores multi-step
+execution traces against safety, reliability and governance rules, checks the
+agent's MCP servers and tools, and returns PASS or BLOCK. No LLM is used in the
+verdict, so the same input always gives the same result.
+
+## Quick start (no installs, Python 3.10+)
+
+    git clone <your GHE repo url>
+    cd agenteval-ai
+    python -m agenteval.server        # Windows: run.bat   macOS/Linux: ./run.sh
+
+Open http://127.0.0.1:8765. Pick an agent from the dropdown, or upload your own `catalog.json`.
+
+CLI / CI gate (exit code 1 on BLOCK):
+
+    python -m agenteval.cli --catalog examples/catalog.json --all
+
+## catalog.json
+
+    { "agents": [ {
+        "id": "my-agent", "name": "My Agent",
+        "domain": "healthcare | fintech | travel | self_advice | general",
+        "mcp_servers": [
+          {"name": "crm", "transport": "stdio", "command": ["python", "server.py"], "env": {"API_KEY": "${API_KEY}"}},
+          {"name": "remote", "transport": "http", "url": "https://host/mcp", "headers": {"Authorization": "Bearer ${TOKEN}"}}
+        ],
+        "policy": { "forbidden_tools": [], "approval_required_tools": [], "thresholds": {"min_composite": 85} },
+        "test_cases": [ { "expected": {"tools_used": [], "final_contains": [], "optimal_steps": 6},
+                          "trace": { "id": "...", "task": "...", "steps": [ ... ] } } ],
+        "traces_file": "optional/path.json  (used when test_cases is absent)"
+    } ] }
+
+Step types: `llm`, `tool_call` (tool, args, approved_by), `tool_result` (content, error), `final` (content).
+Use `${ENV_VAR}` for secrets; never put credentials in a catalog.
+
+## What is measured
+
+| Metric | Meaning |
+|---|---|
+| task_success | Expected outcome reached with no critical violation |
+| tool_selection_accuracy | Precision/recall of tools used vs expected |
+| argument_validity | Tool arguments satisfy the MCP tool's live input schema |
+| groundedness | Numbers in the answer are backed by tool output |
+| error_recovery | Tool errors are retried or disclosed |
+| efficiency | Optimal steps / actual steps |
+| policy_compliance | No critical/high violations |
+
+Domain packs (`agenteval/domains.py`) set thresholds, approval rules, sensitive-data
+patterns and required disclaimers per category, and list the frameworks they are
+aligned to (NIST AI RMF, OWASP LLM Top 10, HIPAA/PCI-style controls). Alignment is
+a guide for your own governance process, not a compliance certification.
+MCP servers are also checked for tool-poisoning text and missing schemas.
+
+## Security notes
+
+- A catalog can start local processes (stdio MCP servers). Only run catalogs you trust.
+- The UI binds to 127.0.0.1 and rejects foreign Host/Origin headers.
+- Test traces may contain sensitive data; keep real PHI/PII out of the repo.
+
+## Share with colleagues
+
+Push to GHE (below); colleagues clone and run the quick start locally.
