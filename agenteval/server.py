@@ -67,7 +67,7 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/api/agents":
             return self._json({"agents": [
                 {k: a.get(k) for k in ("id", "name", "domain", "description")} |
-                {"mcp_servers": len(a.get("mcp_servers", []))}
+                {"mcp_servers": len(a.get("mcp_servers", [])), "live": bool(a.get("live") and a.get("scenarios"))}
                 for a in STATE["catalog"]["agents"]],
                 "domains": {k: v["label"] for k, v in PACKS.items()},
                 "dimensions": DIMENSIONS})
@@ -124,7 +124,7 @@ class H(BaseHTTPRequestHandler):
                 for i in ids:
                     if i not in by_id:
                         return self._json({"error": f"unknown agent '{i}'"}, 404)
-                    out.append(run_agent(by_id[i], STATE["base_dir"]))
+                    out.append(run_agent(by_id[i], STATE["base_dir"], live=bool(body.get("live"))))
                 return self._json({"reports": out})
             self._json({"error": "not found"}, 404)
         except (ValueError, KeyError) as e:

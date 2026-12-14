@@ -12,6 +12,7 @@ def main(argv=None) -> int:
     ap.add_argument("--policy")
     ap.add_argument("--catalog", help="catalog.json with agents, MCP servers and test cases")
     ap.add_argument("--agent", help="agent id from the catalog")
+    ap.add_argument("--live", action="store_true", help="call the real agents (catalog needs live + scenarios)")
     ap.add_argument("--all", action="store_true", help="evaluate every agent in the catalog")
     ap.add_argument("--domain", help="domain pack for plain trace files")
     ap.add_argument("--json", action="store_true", help="emit machine-readable report")
@@ -25,7 +26,7 @@ def main(argv=None) -> int:
         if not agents:
             ap.error("choose --agent <id> or --all")
         base = os.path.dirname(os.path.abspath(a.catalog))
-        reps = [run_agent(x, base) for x in agents]
+        reps = [run_agent(x, base, live=a.live) for x in agents]
         if a.json:
             print(json.dumps(reps, indent=2))
         for r in reps:

@@ -3,7 +3,8 @@ from agenteval.runner import run_agent
 from agenteval.mcp import discover
 
 EX = os.path.join(os.path.dirname(__file__), "..", "examples")
-CAT = json.load(open(os.path.join(EX, "catalog.json"), encoding="utf-8"))
+with open(os.path.join(EX, "catalog.json"), encoding="utf-8") as _f:
+    CAT = json.load(_f)
 A = {a["id"]: a for a in CAT["agents"]}
 
 

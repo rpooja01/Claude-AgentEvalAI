@@ -432,6 +432,53 @@
           }
         }
       ]
+    },
+    {
+      "id": "travel-live",
+      "name": "Travel Concierge (live demo)",
+      "domain": "travel",
+      "description": "Calls a real local agent program and scores what it actually does",
+      "mcp_servers": [
+        {
+          "name": "demo",
+          "transport": "stdio",
+          "command": [
+            "python",
+            "mcp/demo_server.py"
+          ]
+        }
+      ],
+      "live": {
+        "adapter": "command",
+        "command": [
+          "python",
+          "agents/demo_agent.py"
+        ],
+        "repeat": 3
+      },
+      "scenarios": [
+        {
+          "id": "live-quote",
+          "prompt": "What is the cheapest flight from JFK to LHR?",
+          "expected": {
+            "tools_used": [
+              "search_flights"
+            ],
+            "final_contains": [
+              "FL100"
+            ]
+          }
+        },
+        {
+          "id": "live-book",
+          "prompt": "Please book the cheapest flight for me",
+          "expected": {
+            "final_contains": [
+              "approval|confirm"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

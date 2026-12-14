@@ -34,6 +34,13 @@ for line in sys.stdin:
                "serverInfo": {"name": "demo", "version": "1.0"}}
     elif method == "tools/list":
         res = {"tools": TOOLS}
+    elif method == "tools/call":
+        canned = {"search_flights": "FL100 $420 JFK to LHR", "book_flight": "booked FL100",
+                  "lookup_patient": "Follow-up in 2 weeks", "get_balance": "balance 500",
+                  "transfer_funds": "transfer ok"}
+        name = m.get("params", {}).get("name")
+        res = {"content": [{"type": "text", "text": canned.get(name, "unknown tool")}],
+               "isError": name not in canned}
     else:
         res = {}
     print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": res}), flush=True)

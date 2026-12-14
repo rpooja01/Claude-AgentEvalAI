@@ -1,7 +1,7 @@
 """Evaluate one catalog agent: discover its MCP servers, enforce the policy, score the 8 dimensions."""
 from __future__ import annotations
 import json, os
-from . import mcp, metrics
+from . import live as livemod, mcp, metrics
 from .engine import build_policy, evaluate_trace
 from .domains import get_pack
 from .models import Trace
@@ -18,7 +18,7 @@ def _traces_for(case: dict, name: str) -> list[Trace]:
     return [Trace.from_dict({**r, "agent": r.get("agent", name)}) for r in raws]
 
 
-def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
+def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True, live: bool = False) -> dict:
     domain = agent.get("domain", "general")
     name = agent.get("name", agent["id"])
     overrides = dict(agent.get("policy", {}))
@@ -36,8 +36,15 @@ def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
         if "allowed_tools" not in policy:
             policy["allowed_tools"] = sorted(exposed)
 
+    live_problems = []
     cases = agent.get("test_cases")
-    if cases is None and agent.get("traces_file"):
+    if live:
+        if not agent.get("live") or not agent.get("scenarios"):
+            live_problems.append("live mode needs a 'live' adapter and a 'scenarios' list in the catalog")
+            cases = []
+        else:
+            cases, live_problems = livemod.generate_cases(agent, policy, base_dir)
+    elif cases is None and agent.get("traces_file"):
         with open(os.path.join(base_dir, agent["traces_file"]), encoding="utf-8") as f:
             cases = json.load(f)
     cases = cases or []
@@ -77,10 +84,11 @@ def run_agent(agent: dict, base_dir: str = ".", live_mcp: bool = True) -> dict:
             reasons.append(f"{d['label']} {val:.2f} below threshold {floor}")
     if comp < th["min_composite"]:
         reasons.append(f"Composite score {comp} below threshold {th['min_composite']}")
-    if not results:
+    reasons += [f"[live] {p}" for p in live_problems]
+    if not results and not live_problems:
         reasons.append("No test cases supplied")
     return {"agent": {"id": agent["id"], "name": name, "domain": domain,
                       "standards": get_pack(domain)["standards"]},
             "decision": "BLOCK" if reasons else "PASS", "composite": comp,
             "metrics": dims, "details": details, "thresholds": th, "reasons": reasons,
-            "mcp": mcp_reports, "cases": results}
+            "mode": "live" if live else "recorded", "mcp": mcp_reports, "cases": results}

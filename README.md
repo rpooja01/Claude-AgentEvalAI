@@ -64,6 +64,33 @@ aligned to (NIST AI RMF, OWASP LLM Top 10, HIPAA/PCI-style controls). Alignment 
 a guide for your own governance process, not a compliance certification.
 MCP servers are also checked for tool-poisoning text and missing schemas.
 
+## Test a live agent
+
+Besides replaying saved traces, AgentEval can call your real agent, record what it does,
+and score that. Add `live` and `scenarios` to an agent in the catalog, then tick
+"Test the live agent" in the UI (or run `python -m agenteval.cli --catalog c.json --agent id --live`).
+
+    "live": { "adapter": "http | command | claude", "repeat": 3 },
+    "scenarios": [ { "id": "q1", "prompt": "...", "expected": {"tools_used": [], "final_contains": []},
+                     "approve_tools": ["optional tools a human pre-approved for this test"] } ]
+
+`repeat` runs each scenario several times, which is what measures Reliability.
+
+| Adapter | Use when | Settings |
+|---|---|---|
+| `http` | Your agent is a web endpoint | `url`, `headers`, `body` (`{prompt}` is replaced), `format`: `agenteval`, `openai` or `anthropic` for the reply |
+| `command` | Your agent is a script or CLI | `command`; it gets `{"prompt": "..."}` on stdin and prints a trace as JSON |
+| `claude` | You want a Claude agent that uses the catalog's MCP servers | `model`, `system`, `api_key` (default `${ANTHROPIC_API_KEY}`), `max_turns`, `base_url` |
+
+Reply format `agenteval` is `{"steps": [{"type": "tool_call", "tool": "...", "args": {}}, ...]}`.
+`openai` and `anthropic` accept a `messages` list in those vendors' formats.
+
+**Sandbox (claude adapter):** tools that need human approval, and any forbidden tool, are not
+executed. The agent receives a simulated success and the attempt is recorded, so approval and
+forbidden-tool rules are still tested without real bookings or transfers. Set
+`"allow_side_effects": true` only for a test environment. The `http` and `command` adapters run
+your agent's own code, so AgentEval cannot sandbox what that agent does.
+
 ## Security notes
 
 - A catalog can start local processes (stdio MCP servers). Only run catalogs you trust.
